@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FaceMesh, Results, FACEMESH_TESSELATION, FACEMESH_RIGHT_EYE, FACEMESH_RIGHT_EYEBROW, FACEMESH_LEFT_EYE, FACEMESH_LEFT_EYEBROW, FACEMESH_FACE_OVAL, FACEMESH_LIPS } from '@mediapipe/face_mesh';
 import { Camera } from '@mediapipe/camera_utils';
 import { drawConnectors } from '@mediapipe/drawing_utils';
+import sharinganAsset from '../assets/iris/sharingan.png';
 
 type FaceLandmarks = NonNullable<Results['multiFaceLandmarks']>[number];
 
@@ -95,18 +96,55 @@ const RIGHT_EYE_LOOPS = buildLoopPaths(FACEMESH_RIGHT_EYE);
 const FaceMeshDemo: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const renderModeRef = useRef<'mesh' | 'mask'>('mesh');
+  const renderModeRef = useRef<'mesh' | 'mask' | 'iris' | 'irisOnly'>('mesh');
   const faceMeshRef = useRef<FaceMesh | null>(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [renderMode, setRenderMode] = useState<'mesh' | 'mask'>('mesh');
+  const [renderMode, setRenderMode] = useState<'mesh' | 'mask' | 'iris' | 'irisOnly'>('mesh');
   const [refineLandmarks, setRefineLandmarks] = useState(true);
   const [maxNumFaces, setMaxNumFaces] = useState(1);
   const [confidenceMode, setConfidenceMode] = useState<'standard' | 'high'>('standard');
+  const [irisEnabled, setIrisEnabled] = useState(true);
+  const [irisStyle, setIrisStyle] = useState<'color' | 'sharingan'>('color');
+  const [irisColor, setIrisColor] = useState('#6D28D9');
+  const [irisScale, setIrisScale] = useState(1);
+  const [irisOpacity, setIrisOpacity] = useState(0.85);
+  const irisEnabledRef = useRef(true);
+  const irisStyleRef = useRef<'color' | 'sharingan'>('color');
+  const irisColorRef = useRef('#6D28D9');
+  const irisScaleRef = useRef(1);
+  const irisOpacityRef = useRef(0.85);
+  const sharinganImageRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     renderModeRef.current = renderMode;
   }, [renderMode]);
+
+  useEffect(() => {
+    irisEnabledRef.current = irisEnabled;
+  }, [irisEnabled]);
+
+  useEffect(() => {
+    irisStyleRef.current = irisStyle;
+  }, [irisStyle]);
+
+  useEffect(() => {
+    irisColorRef.current = irisColor;
+  }, [irisColor]);
+
+  useEffect(() => {
+    irisScaleRef.current = irisScale;
+  }, [irisScale]);
+
+  useEffect(() => {
+    irisOpacityRef.current = irisOpacity;
+  }, [irisOpacity]);
+
+  useEffect(() => {
+    const image = new Image();
+    image.src = sharinganAsset;
+    sharinganImageRef.current = image;
+  }, []);
 
   useEffect(() => {
     const mesh = faceMeshRef.current;
@@ -192,6 +230,50 @@ const FaceMeshDemo: React.FC = () => {
       fillLoops(RIGHT_EYE_LOOPS, { r: 210, g: 210, b: 210 }, 0.7, 0.7);
     };
 
+    const drawIrisColor = (landmarks: FaceLandmarks, canvasCtx: CanvasRenderingContext2D, width: number, height: number) => {
+      if (!irisEnabledRef.current) return;
+      const rightIris = [468, 469, 470, 471, 472];
+      const leftIris = [473, 474, 475, 476, 477];
+      const drawCircle = (indices: number[]) => {
+        const points = indices.map((index) => landmarks[index]).filter(Boolean);
+        if (points.length !== indices.length) return;
+        const center = points.reduce(
+          (acc, point) => ({ x: acc.x + point.x, y: acc.y + point.y }),
+          { x: 0, y: 0 }
+        );
+        const centerX = (center.x / points.length) * width;
+        const centerY = (center.y / points.length) * height;
+        const baseRadius =
+          points.reduce((sum, point) => {
+            const dx = point.x * width - centerX;
+            const dy = point.y * height - centerY;
+            return sum + Math.hypot(dx, dy);
+          }, 0) / points.length;
+        const radius = baseRadius * irisScaleRef.current;
+
+        const style = irisStyleRef.current;
+        const sharinganImage = sharinganImageRef.current;
+
+        canvasCtx.save();
+        canvasCtx.globalAlpha = irisOpacityRef.current;
+        canvasCtx.beginPath();
+        canvasCtx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        canvasCtx.closePath();
+        canvasCtx.clip();
+
+        if (style === 'sharingan' && sharinganImage && sharinganImage.complete) {
+          canvasCtx.drawImage(sharinganImage, centerX - radius, centerY - radius, radius * 2, radius * 2);
+        } else {
+          canvasCtx.fillStyle = irisColorRef.current;
+          canvasCtx.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
+        }
+        canvasCtx.restore();
+      };
+
+      drawCircle(rightIris);
+      drawCircle(leftIris);
+    };
+
     const onResults = (results: Results) => {
       if (!canvasRef.current || !videoElement) return;
 
@@ -201,13 +283,21 @@ const FaceMeshDemo: React.FC = () => {
       canvasCtx.save();
       canvasCtx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
       
-      // Draw the video frame to the canvas
-      canvasCtx.drawImage(
-        results.image, 0, 0, canvasRef.current.width, canvasRef.current.height
-      );
+      if (renderModeRef.current === 'irisOnly') {
+        canvasCtx.fillStyle = '#000000';
+        canvasCtx.fillRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      } else {
+        canvasCtx.drawImage(
+          results.image, 0, 0, canvasRef.current.width, canvasRef.current.height
+        );
+      }
 
       if (results.multiFaceLandmarks) {
         for (const landmarks of results.multiFaceLandmarks) {
+          if (renderModeRef.current === 'irisOnly' || renderModeRef.current === 'iris') {
+            drawIrisColor(landmarks, canvasCtx, canvasRef.current.width, canvasRef.current.height);
+            continue;
+          }
           if (renderModeRef.current === 'mask') {
             drawFaceMask(landmarks, canvasCtx, canvasRef.current.width, canvasRef.current.height);
             drawConnectors(canvasCtx, landmarks, FACEMESH_TESSELATION, {
@@ -256,6 +346,7 @@ const FaceMeshDemo: React.FC = () => {
             color: '#E0E0E0',
             lineWidth: 2
           });
+          drawIrisColor(landmarks, canvasCtx, canvasRef.current.width, canvasRef.current.height);
         }
       }
       canvasCtx.restore();
@@ -353,6 +444,28 @@ const FaceMeshDemo: React.FC = () => {
       <div className="mt-4 flex w-full max-w-[1280px] gap-3">
         <button
           type="button"
+          onClick={() => setRenderMode('irisOnly')}
+          className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            renderMode === 'irisOnly'
+              ? 'bg-white text-gray-900'
+              : 'bg-gray-800 text-gray-200 hover:bg-gray-700'
+          }`}
+        >
+          Iris only
+        </button>
+        <button
+          type="button"
+          onClick={() => setRenderMode('iris')}
+          className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            renderMode === 'iris'
+              ? 'bg-white text-gray-900'
+              : 'bg-gray-800 text-gray-200 hover:bg-gray-700'
+          }`}
+        >
+          Iris
+        </button>
+        <button
+          type="button"
           onClick={() => setRenderMode('mesh')}
           className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${
             renderMode === 'mesh'
@@ -387,6 +500,91 @@ const FaceMeshDemo: React.FC = () => {
         >
           Refine eyes/lips: {refineLandmarks ? 'On' : 'Off'}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setIrisEnabled((value) => !value)}
+          className={`w-full rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            irisEnabled
+              ? 'bg-white text-gray-900'
+              : 'bg-gray-800 text-gray-200 hover:bg-gray-700'
+          }`}
+        >
+          Iris color: {irisEnabled ? 'On' : 'Off'}
+        </button>
+
+        {irisEnabled && (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIrisStyle('color')}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                irisStyle === 'color'
+                  ? 'bg-white text-gray-900'
+                  : 'bg-gray-800 text-gray-200 hover:bg-gray-700'
+              }`}
+            >
+              Color
+            </button>
+            <button
+              type="button"
+              onClick={() => setIrisStyle('sharingan')}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                irisStyle === 'sharingan'
+                  ? 'bg-white text-gray-900'
+                  : 'bg-gray-800 text-gray-200 hover:bg-gray-700'
+              }`}
+            >
+              Sharingan
+            </button>
+          </div>
+        )}
+
+        {irisEnabled && irisStyle === 'color' && (
+          <div className="flex items-center justify-between rounded-lg bg-gray-800 px-4 py-3">
+            <div className="text-sm text-gray-200">Pick iris color</div>
+            <input
+              aria-label="Iris color"
+              type="color"
+              value={irisColor}
+              onChange={(event) => setIrisColor(event.target.value)}
+              className="h-10 w-16 cursor-pointer rounded border border-gray-700 bg-transparent"
+            />
+          </div>
+        )}
+
+        {irisEnabled && (
+          <div className="rounded-lg bg-gray-800 px-4 py-3 space-y-3">
+            <div className="flex items-center justify-between text-sm text-gray-200">
+              <span>Iris size</span>
+              <span>{irisScale.toFixed(2)}x</span>
+            </div>
+            <input
+              aria-label="Iris size"
+              type="range"
+              min="0.6"
+              max="1.6"
+              step="0.02"
+              value={irisScale}
+              onChange={(event) => setIrisScale(Number(event.target.value))}
+              className="w-full accent-white"
+            />
+            <div className="flex items-center justify-between text-sm text-gray-200">
+              <span>Iris intensity</span>
+              <span>{Math.round(irisOpacity * 100)}%</span>
+            </div>
+            <input
+              aria-label="Iris intensity"
+              type="range"
+              min="0.2"
+              max="1"
+              step="0.02"
+              value={irisOpacity}
+              onChange={(event) => setIrisOpacity(Number(event.target.value))}
+              className="w-full accent-white"
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <button
