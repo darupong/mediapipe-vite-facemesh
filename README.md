@@ -1,21 +1,26 @@
-# MediaPipe Face Mesh - React + Vite
+# MediaPipe Web Demos - React + Vite
 
-A Web AR project for real-time 3D face tracking using MediaPipe Face Mesh with React + Vite + TypeScript.
+A multi-page MediaPipe demo hub for Face Mesh, Hand Tracking, Selfie Segmentation, and Hair Segmentation built with React + Vite + TypeScript.
 
 ## 🚀 Features
 
-- ✅ **Face Tracking**: Real-time detection of 468 3D face landmarks
-- ✅ **React + TypeScript**: Built with React and TypeScript for type safety
-- ✅ **Vite**: Fast and modern build tool
-- ✅ **Responsive UI**: Clean interface with Tailwind CSS
-- ✅ **MediaPipe**: Powerful and efficient on-device ML solutions
+- ✅ **Face Mesh**: 468 3D face landmarks with mesh and mask modes
+- ✅ **Hand Tracking**: Multi-hand tracking with ring overlay toggles
+- ✅ **Selfie Segmentation**: Background masking and color tinting
+- ✅ **Hair Segmentation**: Real-time hair masking and recoloring
+- ✅ **React + TypeScript**: Type-safe UI with Vite + Tailwind CSS
+- ✅ **Router-based Hub**: Separate demo pages via React Router
 
 ## 📦 Tech Stack
 
 - **React 18** - UI Library
 - **TypeScript** - Type Safety
 - **Vite** - Build Tool
-- **MediaPipe Face Mesh** - ML Face Detection
+- **React Router** - Multi-page demos
+- **MediaPipe Face Mesh** - Face landmark detection
+- **MediaPipe Hands** - Hand tracking
+- **MediaPipe Selfie Segmentation** - Person segmentation
+- **MediaPipe Tasks Vision** - Hair segmentation (ImageSegmenter)
 - **MediaPipe Camera Utils** - Camera Management
 - **MediaPipe Drawing Utils** - Canvas Rendering
 - **Tailwind CSS** - Styling
@@ -25,18 +30,32 @@ A Web AR project for real-time 3D face tracking using MediaPipe Face Mesh with R
 **Requirements:** Node.js (tested with **Node 20+**)
 
 ```bash
-# Install dependencies
-npm install
+# Install dependencies (pnpm recommended)
+pnpm install
 
 # Start development server
-npm run dev
+pnpm run dev
 
 # Build for production
-npm run build
+pnpm run build
 
 # Preview production build
-npm run preview
+pnpm run preview
 ```
+
+```bash
+# npm alternative
+npm install
+npm run dev
+```
+
+## 🧭 Routes
+
+- `/` - Demo hub
+- `/facemesh` - Face Mesh
+- `/hands` - Hand Tracking
+- `/segmentation` - Selfie Segmentation
+- `/hair` - Hair Segmentation
 
 ### 📱 Testing on Mobile
 
@@ -53,8 +72,9 @@ Development server needs to be accessible from your mobile device.
 
 1. Open the application in your browser
 2. Allow camera access when prompted
-3. Wait for the model to load (loading spinner will disappear)
-4. Position your face in front of the camera to see the mesh overlay
+3. Pick a demo from the home page
+4. Wait for the model to load (loading spinner will disappear)
+5. Move in front of the camera to see the overlay
 
 ## 📁 Project Structure
 
@@ -62,7 +82,16 @@ Development server needs to be accessible from your mobile device.
 demo-mediapipe-facemesh/
 ├── src/
 │   ├── components/
-│   │   └── FaceMeshDemo.tsx  # Main Face Mesh component
+│   │   ├── FaceMeshDemo.tsx
+│   │   ├── HandTrackingDemo.tsx
+│   │   ├── SelfieSegmentationDemo.tsx
+│   │   └── HairSegmentationDemo.tsx
+│   ├── pages/
+│   │   ├── Home.tsx
+│   │   ├── FaceMesh.tsx
+│   │   ├── Hands.tsx
+│   │   ├── SelfieSegmentation.tsx
+│   │   └── HairSegmentation.tsx
 │   ├── App.tsx               # Main App component
 │   ├── main.tsx              # Entry point
 │   └── index.css             # Tailwind & Global styles
@@ -88,7 +117,7 @@ drawConnectors(canvasCtx, landmarks, FACEMESH_RIGHT_EYE, {
 
 ### Adjust Camera Resolution
 
-Edit `src/components/FaceMeshDemo.tsx` in the `initFaceMesh` function:
+Edit the `Camera` options in any demo component:
 
 ```tsx
 camera = new Camera(videoElement, {
@@ -100,7 +129,7 @@ camera = new Camera(videoElement, {
 
 ### Configure Model Options
 
-Edit `src/components/FaceMeshDemo.tsx`:
+Edit the `setOptions` calls in each demo component:
 
 ```tsx
 faceMesh.setOptions({
@@ -123,6 +152,9 @@ faceMesh.setOptions({
 ## 📚 Resources
 
 - `https://developers.google.com/mediapipe/solutions/vision/face_mesh`
+- `https://developers.google.com/mediapipe/solutions/vision/hand_landmarker`
+- `https://developers.google.com/mediapipe/solutions/vision/selfie_segmentation`
+- `https://developers.google.com/mediapipe/solutions/vision/image_segmenter`
 - `https://github.com/google/mediapipe`
 - `https://react.dev/`
 - `https://vitejs.dev/`
